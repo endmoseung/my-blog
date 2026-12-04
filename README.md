@@ -72,7 +72,7 @@ featured: false   # true면 목록에서 크게 강조
 gh repo create my-blog --public --source=. --push
 ```
 
-그 다음 https://vercel.com 에서 repo import → 환경변수(`NEXT_PUBLIC_GISCUS_*`) 입력 → Deploy.
+그 다음 https://vercel.com 에서 repo import → Deploy.
 
 ## 커스터마이즈
 
