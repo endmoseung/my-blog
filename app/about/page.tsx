@@ -73,6 +73,26 @@ export default function About() {
           LinkedIn →
         </a>
       </p>
+      {/* GA 이용약관 7조: GA·쿠키 사용과 데이터 처리 방식을 알린다. GA가 켜져 있을 때만 보인다. */}
+      {process.env.NEXT_PUBLIC_GA_ID ? (
+        <p style={{ marginTop: 24, fontSize: 13, color: "var(--dim)" }}>
+          방문 통계를 보려고 Google Analytics를 씁니다. Google Analytics는 쿠키로 어떤 글을 얼마나 읽었는지 같은 방문
+          정보를 모읍니다. Google이 이 정보를 어떻게 쓰는지는{" "}
+          <a
+            href="https://policies.google.com/technologies/partner-sites"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="u"
+          >
+            Google 안내
+          </a>
+          에서 볼 수 있습니다. 원하지 않으면{" "}
+          <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer" className="u">
+            차단 부가기능
+          </a>
+          으로 끌 수 있어요.
+        </p>
+      ) : null}
     </article>
   );
 }
