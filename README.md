@@ -26,7 +26,7 @@ npx vitest run   # 테스트
 
 ### 편집기로 쓰기 (권장)
 
-`npm run dev` 후 http://localhost:3000/editor 를 연다. dev에서만 열리는 velog식 편집기다.
+`npm run dev` 후 http://localhost:3000/editor 를 연다. 개발 서버에서만 열리는 velog식 편집기다. 개발 서버는 기본으로 이 컴퓨터에서만 접속할 수 있고, 편집 API는 같은 로컬 주소에서 보낸 요청을 받는다. 클립보드 이미지는 PNG·JPEG·GIF·WebP(최대 8 MiB)를 지원한다.
 
 - 왼쪽에 마크다운을 쓰면 오른쪽 미리보기가 실제 글 화면과 같은 변환기(MDX·shiki)로 바로 바뀐다. MDX 문법 오류도 미리보기 위에 뜬다.
 - 툴바에는 제목 H1~H4, 굵게(⌘B), 기울임(⌘I), 취소선(⌘⇧X), 링크(⌘K), 인라인 코드(⌘E), 인용, 코드 블록 버튼이 있다.
