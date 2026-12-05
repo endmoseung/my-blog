@@ -4,11 +4,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { PostMeta } from "@/lib/posts";
 import { postPath } from "@/lib/site";
 
+export type PostExplorerPost = Pick<
+  PostMeta,
+  "slug" | "title" | "date" | "excerpt" | "tags" | "featured" | "minRead"
+>;
+
 const TOP_TAG_COUNT = 8;
 
 // 연도 내림차순 그룹. date가 빈 글은 마지막 "기타"로.
-function groupByYear(posts: PostMeta[]) {
-  const map = new Map<string, PostMeta[]>();
+function groupByYear(posts: PostExplorerPost[]) {
+  const map = new Map<string, PostExplorerPost[]>();
   for (const p of posts) {
     const y = p.date ? p.date.slice(0, 4) : "기타";
     map.set(y, [...(map.get(y) ?? []), p]);
@@ -20,7 +25,7 @@ function mmdd(date: string) {
   return date ? date.slice(5).replace("-", ".") : "";
 }
 
-export default function PostExplorer({ posts }: { posts: PostMeta[] }) {
+export default function PostExplorer({ posts }: { posts: PostExplorerPost[] }) {
   const [tag, setTag] = useState<string | null>(null);
 
   const topTags = useMemo(() => {
@@ -33,12 +38,14 @@ export default function PostExplorer({ posts }: { posts: PostMeta[] }) {
   const featured = filtered.filter((p) => p.featured);
   const rest = filtered.filter((p) => !p.featured);
   const years = groupByYear(rest);
+  // 첫 글의 이동은 미리 준비하고, 나머지는 스크롤만으로 본문을 요청하지 않는다.
+  const firstPost = featured[0] ?? years[0]?.[1][0];
 
   /* ── 호버 프리뷰: 카드 1개를 커서가 lerp로 따라다님 ──────────────
      hover 가능한 포인터 + 720px 이상 + reduced-motion 아님일 때만 활성.
      위치 갱신은 rAF에서 style 직접 조작 — 리렌더 없음. */
   const card = useRef<HTMLDivElement>(null);
-  const [preview, setPreview] = useState<PostMeta | null>(null);
+  const [preview, setPreview] = useState<PostExplorerPost | null>(null);
   const enabled = useRef(false);
 
   useEffect(() => {
@@ -89,7 +96,7 @@ export default function PostExplorer({ posts }: { posts: PostMeta[] }) {
     return () => cancelAnimationFrame(raf);
   }, [preview]);
 
-  const enter = (p: PostMeta) => {
+  const enter = (p: PostExplorerPost) => {
     if (!enabled.current) return;
     // 커서 좌표를 아직 한 번도 못 받았으면 위치를 못 잡으므로 띄우지 않는다.
     if (cursor.current.x === -9999) return;
@@ -105,11 +112,12 @@ export default function PostExplorer({ posts }: { posts: PostMeta[] }) {
 
   /* 컴포넌트가 아니라 순수 렌더 함수 — 컴포넌트로 두면 매 렌더마다 타입이 새로 생겨
      행 전체가 언마운트·리마운트되고, 그 과정에서 엉뚱한 mouseleave/enter가 튄다. */
-  const renderRow = (p: PostMeta) => (
+  const renderRow = (p: PostExplorerPost) => (
     <Link
       key={p.slug}
       className="row"
       href={postPath(p.slug)}
+      prefetch={p.slug === firstPost?.slug ? null : false}
       onMouseEnter={() => enter(p)}
       onMouseLeave={leave}
     >

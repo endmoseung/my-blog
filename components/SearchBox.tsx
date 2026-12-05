@@ -47,8 +47,13 @@ export default function SearchBox({ docs }: { docs: SearchDoc[] }) {
         ) : (
           <>
             <p style={{ color: "var(--dim)", fontSize: ".8rem", padding: "12px 0 4px" }}>{hits.length}개를 찾았어요</p>
-            {hits.map((h) => (
-              <Link key={h.slug} href={postPath(h.slug)} className="row">
+            {hits.map((h, index) => (
+              <Link
+                key={h.slug}
+                href={postPath(h.slug)}
+                className="row"
+                prefetch={index === 0 ? null : false}
+              >
                 <span>
                   <span className="row-t">{h.title}</span>
                   <span
