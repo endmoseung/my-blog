@@ -1,5 +1,6 @@
 // 로컬 에디터(/editor)의 순수 로직 — 파일 IO 없음, 단위 테스트 대상.
 import matter from "gray-matter";
+import { isPostSlug } from "./post-slug";
 
 export type DraftMeta = {
   title: string;
@@ -72,7 +73,7 @@ export function planImageMoves(texts: string[], slug: string, ownedByPost: (dir:
   const moves = new Map<string, ImageMove>();
   for (const text of texts) {
     for (const [url, dir, file] of text.matchAll(LOCAL_IMAGE)) {
-      if (dir === slug || dir === "." || dir === ".." || file === "." || file === ".." || ownedByPost(dir)) continue;
+      if (dir === slug || !isPostSlug(dir) || !isPostSlug(file) || ownedByPost(dir)) continue;
       moves.set(url, { from: url, to: `/images/${slug}/${file}` });
     }
   }

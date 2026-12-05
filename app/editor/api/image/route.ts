@@ -1,31 +1,50 @@
+import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { makeSlug } from "@/lib/editor";
+import { EDITOR_IMAGE_LIMIT, editorImageExtension } from "@/lib/editor-image.mjs";
+import { isPostSlug } from "@/lib/post-slug";
+import { guardEditorRequest, readEditorBody } from "@/lib/editor-request";
 
-// 로컬 전용 이미지 저장 — 클립보드 붙여넣기로 올라온 파일을
-// public/images/<slug>/ 에 저장하고 마크다운에서 쓸 URL을 돌려준다.
 export async function POST(req: Request) {
-  if (process.env.NODE_ENV !== "development") {
-    return new NextResponse(null, { status: 404 });
+  const denied = guardEditorRequest(req);
+  if (denied) return denied;
+
+  const request = await readEditorBody(req, "multipart/form-data", EDITOR_IMAGE_LIMIT + 64 * 1024);
+  if ("error" in request) return request.error;
+  const form = await request.body.formData().catch(() => null);
+  const file = form?.get("file");
+  const rawSlug = form?.get("slug");
+  if (!(file instanceof File) || (rawSlug != null && typeof rawSlug !== "string")) {
+    return NextResponse.json({ error: "이미지 파일을 선택해 주세요." }, { status: 400 });
+  }
+  if (file.size > EDITOR_IMAGE_LIMIT) {
+    return NextResponse.json({ error: "이미지는 8 MiB까지 올릴 수 있어요." }, { status: 413 });
   }
 
-  const form = await req.formData();
-  const file = form.get("file");
-  const rawSlug = String(form.get("slug") ?? "draft");
-
-  if (!(file instanceof File) || !file.type.startsWith("image/")) {
-    return NextResponse.json({ error: "이미지 파일만 받아요." }, { status: 400 });
+  const bytes = Buffer.from(await file.arrayBuffer());
+  const ext = editorImageExtension(file.type, bytes);
+  if (!ext) {
+    return NextResponse.json({ error: "PNG, JPEG, GIF, WebP 이미지만 올릴 수 있어요." }, { status: 415 });
   }
 
-  const slug = makeSlug(rawSlug) || "draft";
-  // image/svg+xml → svg (기호만 지우면 .svgxml이 된다)
-  const subtype = (file.type.split("/")[1] ?? "png").split("+")[0];
-  const ext = subtype.replace(/[^a-z0-9]/gi, "") || "png";
-  const name = `${Date.now()}.${ext}`;
-  const dir = path.join(process.cwd(), "public/images", slug);
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, name), Buffer.from(await file.arrayBuffer()));
+  const slug = makeSlug(rawSlug ?? "") || "draft";
+  if (!isPostSlug(slug)) {
+    return NextResponse.json({ error: "이미지 폴더 이름이 너무 길어요." }, { status: 400 });
+  }
+  const name = `${randomUUID()}.${ext}`;
+  const images = path.join(process.cwd(), "public/images");
+  const dir = path.join(images, slug);
+  if (!fs.lstatSync(images, { throwIfNoEntry: false })?.isDirectory()) {
+    return NextResponse.json({ error: "이미지 저장 폴더를 확인해 주세요." }, { status: 409 });
+  }
+  const folder = fs.lstatSync(dir, { throwIfNoEntry: false });
+  if (folder && !folder.isDirectory()) {
+    return NextResponse.json({ error: "이미지 저장 폴더를 확인해 주세요." }, { status: 409 });
+  }
+  if (!folder) fs.mkdirSync(dir);
+  fs.writeFileSync(path.join(dir, name), bytes, { flag: "wx" });
 
   return NextResponse.json({ url: `/images/${slug}/${name}` });
 }

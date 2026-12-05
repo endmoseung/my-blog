@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { notFound } from "next/navigation";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { getAllPosts, getPostBySlug } from "@/lib/posts";
@@ -26,7 +27,12 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   // v16: params는 Promise라 await 필수.
   const { slug: rawSlug } = await params;
   const slug = decodeSlug(rawSlug);
-  const post = getPostBySlug(slug);
+  let post;
+  try {
+    post = getPostBySlug(slug);
+  } catch {
+    notFound();
+  }
 
   // Satori는 woff2 ✗ → static woff. 제목은 Bold, 본문(excerpt)은 Regular.
   const [bold, regular] = await Promise.all([
