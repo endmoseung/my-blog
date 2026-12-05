@@ -1,5 +1,5 @@
 // 배포 도메인 — 환경변수로 주입. Vercel 기본 env까지 흡수해 localhost 메타가 프로덕션에 새지 않게 한다.
-function normalizeSiteUrl(url: string): string {
+export function normalizeSiteUrl(url: string): string {
   const withProtocol = /^https?:\/\//.test(url) ? url : `https://${url}`;
   return withProtocol.replace(/\/$/, "");
 }
