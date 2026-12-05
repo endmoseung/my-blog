@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import PostExplorer from "@/components/home/PostExplorer";
+import PostExplorer, { type PostExplorerPost } from "@/components/home/PostExplorer";
 import RollingWord from "@/components/home/RollingWord";
 import { getAllPosts } from "@/lib/posts";
 import { jsonLdHtml } from "@/lib/json-ld";
@@ -23,6 +23,17 @@ export const metadata: Metadata = {
 
 export default function Home() {
   const posts = getAllPosts();
+  const explorerPosts: PostExplorerPost[] = posts.map(
+    ({ slug, title, date, excerpt, tags, featured, minRead }) => ({
+      slug,
+      title,
+      date,
+      excerpt,
+      tags,
+      featured,
+      minRead,
+    }),
+  );
 
   // WebSite + SearchAction — Google 사이트링크 검색박스 후보. /search?q={...}로 연결.
   const websiteLd = {
@@ -100,7 +111,7 @@ export default function Home() {
         </p>
       </section>
 
-      <PostExplorer posts={posts} />
+      <PostExplorer posts={explorerPosts} />
     </>
   );
 }

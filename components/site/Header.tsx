@@ -17,7 +17,8 @@ export default function Header() {
       >
         <Link href="/" className="u">글</Link>
         <Link href="/about" className="u">소개</Link>
-        <Link href="/search" className="u">검색</Link>
+        {/* 글 본문 검색용 색인은 검색 화면을 열 때 받는다. */}
+        <Link href="/search" className="u" prefetch={false}>검색</Link>
         <a href="/feed.xml" className="u">RSS</a>
         <ThemeToggle />
       </nav>
