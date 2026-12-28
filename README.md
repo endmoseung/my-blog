@@ -74,6 +74,29 @@ gh repo create my-blog --public --source=. --push
 
 그 다음 https://vercel.com 에서 repo import → Deploy.
 
+### 환경변수
+
+모두 Vercel의 Production 환경변수에 넣는다. 값이 비어 있으면 해당 기능이 꺼지고 지금과 똑같이 동작한다.
+
+| 이름 | 하는 일 |
+|---|---|
+| `NEXT_PUBLIC_SITE_URL` | 블로그 대표 주소(예: `https://moseung-blog.vercel.app`). canonical·sitemap·RSS에 쓰이고, 예전 주소 `my-blog-azure-eight.vercel.app`으로 온 요청을 이 주소로 영구 이동(308)시킨다 |
+| `NEXT_PUBLIC_GA_ID` | Google Analytics 4 측정 ID(`G-XXXX`). 넣으면 모든 페이지에 GA 스크립트가 붙는다 |
+| `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` | Search Console 「HTML 태그」 인증의 `content` 값 |
+| `NEXT_PUBLIC_NAVER_SITE_VERIFICATION` | 네이버 서치어드바이저 「HTML 태그」 인증의 `content` 값 |
+
+### 새 주소·검색 등록 순서
+
+| 순서 | 어디서 | 할 일 | 받아 올 값 |
+|---|---|---|---|
+| 1 | analytics.google.com | 속성을 만들고 웹 스트림 주소에 `https://moseung-blog.vercel.app`을 넣는다 | 측정 ID `G-XXXX` |
+| 2 | search.google.com/search-console | 「URL 접두어」로 `https://moseung-blog.vercel.app`을 추가하고 인증 방법은 「HTML 태그」를 고른다 | `content="…"` 안의 값 |
+| 3 | searchadvisor.naver.com | `https://moseung-blog.vercel.app`을 사이트로 등록하고 「HTML 태그」를 고른다 | `content="…"` 안의 값 |
+| 4 | vercel.com → my-blog → Settings → Domains | `moseung-blog.vercel.app`을 추가한다 | — |
+| 5 | Settings → Environment Variables (Production) | 위 환경변수 네 개를 넣는다 | — |
+| 6 | Deployments | 맨 위 Production → ⋯ → Redeploy | — |
+| 7 | Search Console, 네이버 | 「인증」을 누르고 `sitemap.xml`을 제출한다 | — |
+
 ## 커스터마이즈
 
 - **컬러 톤** — `app/globals.css` 의 `:root` / `[data-theme="dark"]` 변수

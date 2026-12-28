@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
 import { ThemeProvider } from "next-themes";
+import { GoogleAnalytics } from "@next/third-parties/google";
 import "./globals.css";
 import { pretendard } from "./fonts";
 import Header from "@/components/site/Header";
 import Footer from "@/components/site/Footer";
 import ScrollHairline from "@/components/site/ScrollHairline";
 import { SITE_URL, SITE_NAME, SITE_DESC, SITE_AUTHOR, SITE_KEYWORDS } from "@/lib/site";
+
+// 배포 환경변수 — 값이 없으면 해당 태그·스크립트를 넣지 않아 지금과 똑같이 동작한다.
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
+const GOOGLE_SITE_VERIFICATION = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
+const NAVER_SITE_VERIFICATION = process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -61,8 +67,11 @@ export const metadata: Metadata = {
     icon: [{ url: "/favicon.ico" }, { url: "/icon", type: "image/png" }],
     apple: [{ url: "/apple-icon", type: "image/png" }],
   },
-  // 검색엔진 등록(Search Console / 네이버 서치어드바이저)에서 발급한 코드를 채운다.
-  // verification: { google: "", other: { "naver-site-verification": "" } },
+  // 검색엔진 등록(Search Console / 네이버 서치어드바이저) 인증 코드 — 환경변수가 비어 있으면 메타 태그를 만들지 않는다.
+  verification: {
+    ...(GOOGLE_SITE_VERIFICATION ? { google: GOOGLE_SITE_VERIFICATION } : {}),
+    ...(NAVER_SITE_VERIFICATION ? { other: { "naver-site-verification": NAVER_SITE_VERIFICATION } } : {}),
+  },
 };
 
 // self-host한 Pretendard(var(--font-pretendard))를 우선, 미로드 구간엔 시스템 폰트로 폴백.
@@ -82,6 +91,7 @@ export default function RootLayout({
           <Footer />
         </ThemeProvider>
       </body>
+      {GA_ID ? <GoogleAnalytics gaId={GA_ID} /> : null}
     </html>
   );
 }
