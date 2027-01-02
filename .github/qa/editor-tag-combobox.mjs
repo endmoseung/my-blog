@@ -71,14 +71,14 @@ try {
   await input.press("ArrowDown");
   await input.press("Tab");
   assert.ok(!(await isFocused()));
-  assert.equal(await input.inputValue(), "QA 후보");
+  assert.equal(await input.inputValue(), "");
   assert.equal(await input.getAttribute("aria-expanded"), "false");
-  assert.equal(await chip("QA 후보").count(), 0);
+  await chip("QA 후보").waitFor();
   assert.equal(await chip(labels[0]).count(), 0);
   await input.fill("직접 입력");
   await input.press("Enter");
   await chip("직접 입력").waitFor();
-  console.log("PASS: Escape retains text, Tab exits without selecting, and Enter adds free text");
+  console.log("PASS: Escape retains text, Tab saves the typed value without selecting a suggestion, and Enter adds free text");
 
   await input.fill("AI, 직접입력태그, ai,");
   await chip("직접입력태그").waitFor();

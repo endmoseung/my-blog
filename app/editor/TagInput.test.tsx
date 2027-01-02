@@ -11,6 +11,7 @@ function setup(initial: string[] = []) {
     return (
       <>
         <TagInput tags={tags} knownTags={knownTags} setTags={setTags} />
+        <textarea aria-label="본문" />
         <button type="button">다음 항목</button>
       </>
     );
@@ -62,17 +63,51 @@ describe("태그 추천 콤보박스", () => {
     expect(screen.queryByRole("button", { name: "AI 태그 삭제" })).toBeNull();
   });
 
-  it("Tab 이동을 막지 않고 포커스가 벗어나면 후보를 닫는다", () => {
+  it("Tab 이동에서 활성 후보 대신 직접 입력한 값을 확정한다", () => {
     const input = setup();
-    fireEvent.change(input, { target: { value: "AI" } });
+    fireEvent.change(input, { target: { value: "AI 도" } });
     fireEvent.keyDown(input, { key: "ArrowDown" });
     expect(fireEvent.keyDown(input, { key: "Tab" })).toBe(true);
-    const next = screen.getByRole("button", { name: "다음 항목" });
+    const next = screen.getByRole("textbox", { name: "본문" });
     act(() => next.focus());
     expect(document.activeElement).toBe(next);
-    expect(input.value).toBe("AI");
+    expect(input.value).toBe("");
     expect(input.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByRole("button", { name: "AI 태그 삭제" })).toBeNull();
+    expect(screen.getByRole("button", { name: "AI 도 태그 삭제" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "AI 도구 태그 삭제" })).toBeNull();
+  });
+
+  it("본문에 포커스를 옮기면 직접 입력한 태그를 추가한다", () => {
+    const input = setup();
+    fireEvent.change(input, { target: { value: "  새 태그  " } });
+    act(() => screen.getByRole("textbox", { name: "본문" }).focus());
+    expect(input.value).toBe("");
+    expect(screen.getByRole("button", { name: "새 태그 태그 삭제" })).toBeDefined();
+  });
+
+  it("조합 중에 포커스를 옮기면 조합이 끝난 값만 추가한다", () => {
+    const input = setup();
+    fireEvent.compositionStart(input);
+    fireEvent.change(input, { target: { value: "하" } });
+    act(() => screen.getByRole("textbox", { name: "본문" }).focus());
+    expect(screen.queryByRole("button", { name: "하 태그 삭제" })).toBeNull();
+    fireEvent.change(input, { target: { value: "한글" } });
+    fireEvent.compositionEnd(input, { data: "한글" });
+    expect(screen.getByRole("button", { name: "한글 태그 삭제" })).toBeDefined();
+  });
+
+  it("태그를 삭제하면 다음 태그, 이전 태그, 입력창 순서로 포커스를 넘긴다", () => {
+    const input = setup(["AI", "React", "회고"]);
+    const middle = screen.getByRole("button", { name: "React 태그 삭제" });
+    const first = screen.getByRole("button", { name: "AI 태그 삭제" });
+    const last = screen.getByRole("button", { name: "회고 태그 삭제" });
+    act(() => middle.focus());
+    fireEvent.click(middle);
+    expect(document.activeElement).toBe(last);
+    fireEvent.click(last);
+    expect(document.activeElement).toBe(first);
+    fireEvent.click(first);
+    expect(document.activeElement).toBe(input);
   });
 
   it("한글 조합 중에는 Enter, 방향키, Backspace와 쉼표를 태그 조작으로 처리하지 않는다", () => {

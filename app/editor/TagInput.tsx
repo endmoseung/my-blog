@@ -14,6 +14,7 @@ export default function TagInput({ tags, knownTags, setTags }: Props) {
   const listId = `${id}-options`;
   const hintId = `${id}-hint`;
   const composing = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState("");
   const [focused, setFocused] = useState(false);
   const [open, setOpen] = useState(false);
@@ -43,6 +44,21 @@ export default function TagInput({ tags, knownTags, setTags }: Props) {
     setTags(previous => addTags(previous, raw, knownTags));
     setValue("");
     closeSuggestions();
+  }
+
+  function finishEditing(raw: string) {
+    if (!composing.current && raw.trim()) commit(raw);
+    else closeSuggestions();
+  }
+
+  function removeTag(tag: string, button: HTMLButtonElement) {
+    const next = button.nextElementSibling;
+    const previous = button.previousElementSibling;
+    const target = next instanceof HTMLButtonElement
+      ? next
+      : previous instanceof HTMLButtonElement ? previous : inputRef.current;
+    target?.focus();
+    setTags(current => current.filter(value => value !== tag));
   }
 
   function updateValue(raw: string) {
@@ -110,13 +126,14 @@ export default function TagInput({ tags, knownTags, setTags }: Props) {
             type="button"
             className="ved-tag"
             aria-label={`${tag} 태그 삭제`}
-            onClick={() => setTags(previous => previous.filter(value => value !== tag))}
+            onClick={event => removeTag(tag, event.currentTarget)}
           >
             {tag}
           </button>
         ))}
         <div className="ved-tag-input-wrap">
           <input
+            ref={inputRef}
             className="ved-tag-input"
             value={value}
             placeholder={tags.length ? "" : "태그를 입력하세요"}
@@ -131,9 +148,9 @@ export default function TagInput({ tags, knownTags, setTags }: Props) {
               setFocused(true);
               setOpen(true);
             }}
-            onBlur={() => {
+            onBlur={event => {
               setFocused(false);
-              closeSuggestions();
+              finishEditing(event.currentTarget.value);
             }}
             onCompositionStart={() => {
               composing.current = true;
@@ -141,7 +158,9 @@ export default function TagInput({ tags, knownTags, setTags }: Props) {
             }}
             onCompositionEnd={event => {
               composing.current = false;
-              updateValue(event.currentTarget.value);
+              const input = event.currentTarget;
+              if (input.ownerDocument.activeElement === input) updateValue(input.value);
+              else finishEditing(input.value);
             }}
             onChange={event => updateValue(event.target.value)}
             onKeyDown={handleKeyDown}

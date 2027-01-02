@@ -29,16 +29,31 @@ jobs:
           npm exec -- tsc --noEmit
           npm exec -- vitest run
           node .github/qa/editor-tag-combobox.mjs --prepare
-          npm run dev -- --port 3017 > /tmp/blog-editor-next.log 2>&1 &
-          server_pid=$!
-          trap 'kill "$server_pid" 2>/dev/null || true; tail -n 80 /tmp/blog-editor-next.log' EXIT
-          for attempt in $(seq 1 60); do
-            if curl -fsS -o /dev/null --max-time 3 http://127.0.0.1:3017/editor/write; then
-              break
+          server_pid=
+          stop_server() {
+            if [ -n "$server_pid" ]; then
+              kill "$server_pid" 2>/dev/null || true
+              wait "$server_pid" 2>/dev/null || true
+              server_pid=
             fi
-            sleep 1
-          done
+          }
+          start_server() {
+            node node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port "$1" >/tmp/blog-editor-next.log 2>&1 &
+            server_pid=$!
+            for attempt in $(seq 1 60); do
+              if curl -fsS -o /dev/null --max-time 3 "http://127.0.0.1:$1/editor/write"; then return 0; fi
+              sleep 1
+            done
+            return 1
+          }
+          trap 'stop_server; tail -n 80 /tmp/blog-editor-next.log' EXIT
+          start_server 3017
           node .github/qa/editor-tag-combobox.mjs
+          node .github/qa/editor-tag-draft-qa.mjs fixed 3017
+          stop_server
+          cp .github/qa/editor-tag-combobox-baseline.txt app/editor/TagInput.tsx
+          start_server 3018
+          node .github/qa/editor-tag-draft-qa.mjs baseline 3018
       - uses: actions/upload-artifact@v5
         if: ${{ !cancelled() }}
         with:
