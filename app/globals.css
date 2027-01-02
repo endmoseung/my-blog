@@ -393,7 +393,10 @@ body {
 /* 본문에서 빈 줄 하나로 나눈 문단은 입력창처럼 한 줄만큼 띄운다. */
 .prose > p + p { margin-block-start: 1lh; }
 .prose ul, .prose ol { margin: 1em 0; padding-left: 1.4em; }
-.prose li { margin: 0.35em 0; }
+/* 붙어 있는 목록 줄은 본문 행간을, 빈 줄로 나눈 항목은 문단 간격을 따른다. */
+.prose li > :is(p, ul, ol) { margin-block: 0; }
+.prose :is(ul, ol):has(> li > p) > li + li,
+.prose li > p + p { margin-block-start: 1lh; }
 .prose ul > li { list-style-type: disc; }
 .prose ol > li { list-style-type: decimal; }
 .prose .task-list-item { list-style-type: none; }
