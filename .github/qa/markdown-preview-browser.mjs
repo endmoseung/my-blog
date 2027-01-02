@@ -4,7 +4,7 @@ import { chromium } from "playwright";
 
 const host = "http://127.0.0.1:3017";
 const slug = "markdown-preview-browser-audit";
-const pixel = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==", "base64");
+const pixel = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPQyT4MAAIhAVsJc5PVAAAAAElFTkSuQmCC", "base64");
 const markdown = [
   "# Heading one", "", "## Heading two", "", "### Heading three", "",
   "#### Heading four", "", "##### Heading five", "", "###### Heading six", "",
@@ -92,7 +92,7 @@ try {
   await editor.waitFor();
   await page.getByRole("textbox", { name: "제목", exact: true }).fill("Markdown browser audit");
   await resetAndPaste(markdown);
-  await preview.getByText("Footnote text.", { exact: true }).waitFor();
+  await preview.locator("[data-footnotes]").waitFor();
 
   await check("desktop H1–H6 and Setext headings have visibly distinct styles", () => inspectHeadings(preview));
   await check("one Enter renders BR, and a blank line starts a separate paragraph", async () => {
