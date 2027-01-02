@@ -1,0 +1,42 @@
+name: Tag keyboard accessibility QA
+on:
+  push:
+    branches: [codex/editor-tag-combobox-qa]
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium test tooling
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npm exec -- playwright install --with-deps chromium
+      - name: Run editor preview tests
+        run: |
+          npm exec -- vitest run
+          node .github/qa/editor-tag-combobox.mjs --prepare
+          npm run dev -- --port 3017 > /tmp/blog-editor-next.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; tail -n 80 /tmp/blog-editor-next.log' EXIT
+          for attempt in $(seq 1 60); do
+            if curl -fsS -o /dev/null --max-time 3 http://127.0.0.1:3017/editor/write; then
+              break
+            fi
+            sleep 1
+          done
+          node .github/qa/editor-tag-combobox.mjs
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() }}
+        with:
+          name: editor-tag-combobox-qa
+          path: editor-tag-combobox-qa.png
+          if-no-files-found: ignore
+          retention-days: 3
