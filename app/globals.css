@@ -344,7 +344,8 @@ body {
 
 /* ── 본문(MDX) 타이포 ──────────────────────────────────────────── */
 
-.prose {
+.prose,
+.ved-input {
   font-size: 16.5px;
   line-height: 1.85;
 }
@@ -389,6 +390,8 @@ body {
   margin: 1.5em 0 0.45em;
 }
 .prose p { margin: 1em 0; }
+/* 본문에서 빈 줄 하나로 나눈 문단은 입력창처럼 한 줄만큼 띄운다. */
+.prose > p + p { margin-block-start: 1lh; }
 .prose ul, .prose ol { margin: 1em 0; padding-left: 1.4em; }
 .prose li { margin: 0.35em 0; }
 .prose ul > li { list-style-type: disc; }
