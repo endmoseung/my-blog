@@ -11,7 +11,7 @@ try {
   const editor = page.locator(".cm-content");
   const preview = page.locator(".ved-preview .prose");
   await editor.waitFor();
-  await preview.waitFor();
+  await preview.waitFor({ state: "attached" });
   await editor.click();
 
   async function replaceBody(lines) {
