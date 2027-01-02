@@ -40,9 +40,9 @@ const highlight = HighlightStyle.define([
 ]);
 
 const theme = EditorView.theme({
-  "&": { height: "100%", color: "var(--fg)", backgroundColor: "transparent", fontSize: "1.05rem" },
+  "&": { height: "100%", color: "var(--fg)", backgroundColor: "transparent" },
   "&.cm-focused": { outline: "none" },
-  ".cm-scroller": { fontFamily: "inherit", lineHeight: "1.75", overscrollBehavior: "contain" },
+  ".cm-scroller": { fontFamily: "inherit", lineHeight: "inherit", overscrollBehavior: "contain" },
   ".cm-content": { caretColor: "var(--fg)", padding: "4px 0 40vh" },
   ".cm-line": { padding: "0" },
   ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--fg)" },
