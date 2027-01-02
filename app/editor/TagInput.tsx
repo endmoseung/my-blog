@@ -167,7 +167,7 @@ export default function TagInput({ tags, knownTags, setTags }: Props) {
         </div>
       </div>
       <p id={hintId} className={focused ? "ved-hint" : "sr-only"}>
-        위아래 방향키로 추천 태그를 고르고 Enter로 추가할 수 있어요. 직접 입력한 태그는 Enter나 쉼표로 추가하고, 빈칸에서 Backspace를 누르면 마지막 태그를 지울 수 있어요.
+        위아래 방향키로 추천 태그를 고르고 Enter로 추가하거나 Esc로 닫을 수 있어요. 직접 입력한 태그는 Enter나 쉼표로 추가하고, 빈칸에서 Backspace를 누르면 마지막 태그를 지울 수 있어요.
       </p>
     </>
   );
