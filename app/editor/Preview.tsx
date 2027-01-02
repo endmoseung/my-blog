@@ -6,16 +6,20 @@ import type { MDXRemoteSerializeResult } from "next-mdx-remote";
 import { mdxComponents } from "@/components/mdx/MDXComponents";
 import { createCompileQueue } from "@/lib/preview-queue";
 
-type PreviewResponse = { compiled: MDXRemoteSerializeResult } | { error: string };
+type PreviewResponse = { compiled: MDXRemoteSerializeResult | null } | { error: string };
 
 function isPreviewResponse(v: unknown): v is PreviewResponse {
   if (typeof v !== "object" || v === null) return false;
-  return ("compiled" in v && typeof v.compiled === "object") || ("error" in v && typeof v.error === "string");
+  if ("error" in v && typeof v.error === "string") return true;
+  if (!("compiled" in v) || typeof v.compiled !== "object" || v.compiled === null) return false;
+  return "compiledSource" in v.compiled && typeof v.compiled.compiledSource === "string";
 }
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 async function compile(markdown: string, signal: AbortSignal): Promise<PreviewResponse> {
+  if (!markdown.trim()) return { compiled: null };
+
   const res = await fetch("/editor/api/preview", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -85,7 +89,8 @@ export default function Preview({ title, tags, markdown, onErrorChange }: Props)
   useEffect(() => {
     notify.current = onErrorChange;
   });
-  const shownError = compileError ?? renderError;
+  const hasBody = markdown.trim().length > 0;
+  const shownError = hasBody ? compileError ?? renderError : null;
   useEffect(() => {
     notify.current(shownError);
   }, [shownError]);
@@ -94,16 +99,16 @@ export default function Preview({ title, tags, markdown, onErrorChange }: Props)
     const q = createCompileQueue({
       send: compile,
       onError: (e) => setCompileError(message(e)),
-      onResult: (data) => {
+      onResult: (data, isCurrent) => {
         if ("error" in data) {
-          setCompileError(data.error);
+          if (isCurrent) setCompileError(data.error);
           return;
         }
-        let next: MdxContent;
+        let next: MdxContent | null;
         try {
-          next = hydrate(data.compiled.compiledSource);
+          next = data.compiled ? hydrate(data.compiled.compiledSource) : null;
         } catch (e) {
-          setCompileError(message(e));
+          if (isCurrent) setCompileError(message(e));
           return;
         }
         // 함수를 상태로 넣으려면 「이전 값 → 새 값」 형태로 감싸야 한다.
@@ -125,7 +130,7 @@ export default function Preview({ title, tags, markdown, onErrorChange }: Props)
 
   return (
     <article className="ved-article">
-      {compileError && (
+      {hasBody && compileError && (
         // 전역 pre 규칙(어두운 코드 배경 !important)을 피하려고 div로 그린다.
         <div className="ved-error" role="alert">
           {"MDX 변환 오류 — 이대로 출간하면 글 화면이 깨져요.\n\n" + compileError}
@@ -146,7 +151,7 @@ export default function Preview({ title, tags, markdown, onErrorChange }: Props)
         )}
       </header>
       <div className="prose">
-        {content && (
+        {hasBody && content && (
           <RenderBoundary content={content} onError={setRenderError}>
             <MdxBody content={content} />
           </RenderBoundary>

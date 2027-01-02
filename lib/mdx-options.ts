@@ -7,6 +7,22 @@ import remarkGfm from "remark-gfm";
 import type { serialize } from "next-mdx-remote/serialize";
 
 type MdxOptions = NonNullable<NonNullable<Parameters<typeof serialize>[1]>["mdxOptions"]>;
+type HighlightCode = Exclude<ReturnType<typeof rehypePrettyCode>, void>;
+type HtmlNode = Parameters<HighlightCode>[0]["children"][number];
+
+function containsCode(node: HtmlNode): boolean {
+  return (node.type === "element" && node.tagName === "code")
+    || ("children" in node && node.children.some(containsCode));
+}
+
+// 코드가 없는 문서는 Shiki의 초기화를 기다리지 않아도 된다.
+function rehypeHighlightCode(): HighlightCode {
+  return (...args) => {
+    if (args[0].children.some(containsCode)) {
+      return rehypePrettyCode({ theme: "github-dark", defaultLang: "plaintext" })?.(...args);
+    }
+  };
+}
 
 export const blogMdxOptions: MdxOptions = {
   remarkPlugins: [
@@ -15,6 +31,5 @@ export const blogMdxOptions: MdxOptions = {
     // 엔터 한 번 = 줄바꿈. 글 64편이 모두 이 규칙(velog)으로 쓰였다.
     remarkBreaks,
   ],
-  // defaultLang: 언어 없는 ```블록도 shiki가 plaintext로 색을 입히게 (없으면 스킵돼 무색)
-  rehypePlugins: [rehypeSlug, [rehypePrettyCode, { theme: "github-dark", defaultLang: "plaintext" }]],
+  rehypePlugins: [rehypeSlug, rehypeHighlightCode],
 };
