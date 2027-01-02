@@ -46,7 +46,7 @@ export function parseDraft(raw: string | null): StoredDraft | null {
   if (typeof parsed !== "object" || parsed === null) return null;
   const nested = "value" in parsed ? toDraft(parsed.value) : null;
   const value = nested ?? toDraft(parsed);
-  if (!value || (!value.title && !value.markdown)) return null;
+  if (!value || (!value.title && !value.markdown && !value.tags.some(tag => tag.trim()))) return null;
   const base = nested && "base" in parsed ? toDraft(parsed.base) : null;
   return { value, base };
 }

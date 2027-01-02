@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { makeSlug, autoExcerpt, addTags, localDate, type DraftMeta } from "@/lib/editor";
+import { makeSlug, autoExcerpt, localDate, type DraftMeta } from "@/lib/editor";
 import { parseDraft, pickStart, isDirty, type Draft } from "@/lib/editor-draft";
 import type { FormatKind } from "@/lib/md-format";
 import MarkdownInput, { type MarkdownInputApi } from "./MarkdownInput";
 import Preview from "./Preview";
 import PublishModal, { EXCERPT_MAX, type PublishFields } from "./PublishModal";
+import TagInput from "./TagInput";
 
 const AUTOSAVE_MS = 20_000;
 
@@ -113,8 +114,6 @@ export default function EditorShell({ knownTags, initial }: { knownTags: string[
 
   const [title, setTitle] = useState(start.value.title);
   const [tags, setTags] = useState(start.value.tags);
-  const [tagInput, setTagInput] = useState("");
-  const [tagFocus, setTagFocus] = useState(false);
   const [markdown, setMarkdown] = useState(start.value.markdown);
   // slug는 새 글에서 출간 창으로 직접 고쳤을 때만 채워진다(빈 값이면 제목을 따라감).
   const [publish, setPublish] = useState<PublishFields>({
@@ -194,15 +193,6 @@ export default function EditorShell({ knownTags, initial }: { knownTags: string[
     }
     setStatus("이미지를 넣었어요.");
   };
-
-  const commitTagInput = (raw: string) => {
-    setTags((prev) => addTags(prev, raw, knownTags));
-    setTagInput("");
-  };
-
-  const suggestions = knownTags
-    .filter((t) => !tags.some((x) => x.toLowerCase() === t.toLowerCase()) && t.toLowerCase().includes(tagInput.trim().toLowerCase()))
-    .slice(0, 8);
 
   // 출간 창에서 고친 값을 부모에 남긴다. URL을 건드리지 않았으면 계속 제목을 따라가도록 비워 둔다.
   const keepFields = (fields: PublishFields) => setPublish({ ...fields, slug: fields.slug === slug ? publish.slug : fields.slug });
@@ -335,56 +325,7 @@ export default function EditorShell({ knownTags, initial }: { knownTags: string[
             }}
           />
           <div className="ved-divider" aria-hidden />
-          <div className="ved-tags">
-            {tags.map((t) => (
-              <button key={t} type="button" className="ved-tag" title="눌러서 빼기" onClick={() => setTags(tags.filter((x) => x !== t))}>
-                {t}
-              </button>
-            ))}
-            <div className="ved-tag-input-wrap">
-              <input
-                className="ved-tag-input"
-                value={tagInput}
-                placeholder={tags.length ? "" : "태그를 입력하세요"}
-                aria-label="태그 입력"
-                onFocus={() => setTagFocus(true)}
-                onBlur={() => {
-                  setTagFocus(false);
-                  if (tagInput.trim()) commitTagInput(tagInput);
-                }}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  if (v.includes(",")) commitTagInput(v);
-                  else setTagInput(v);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                    e.preventDefault();
-                    commitTagInput(tagInput);
-                  } else if (e.key === "Backspace" && !tagInput && tags.length) {
-                    setTags(tags.slice(0, -1));
-                  }
-                }}
-              />
-              {tagFocus && suggestions.length > 0 && (
-                <div className="ved-suggest" role="listbox" aria-label="기존 태그">
-                  {suggestions.map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      role="option"
-                      aria-selected={false}
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => commitTagInput(t)}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-          {tagFocus && <p className="ved-hint">Enter나 쉼표로 태그를 넣고, Backspace로 지워요.</p>}
+          <TagInput tags={tags} knownTags={knownTags} setTags={setTags} />
         </div>
 
         <div className="ved-toolbar" role="toolbar" aria-label="서식">
