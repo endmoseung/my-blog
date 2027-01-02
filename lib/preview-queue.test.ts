@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createCompileQueue } from "./preview-queue";
 
-// 보낸 요청을 기록하고, 응답은 테스트가 원할 때 돌려주는 가짜 서버
+// 보낸 요청을 기록하고, 응답 시점은 테스트에서 정한다
 function fakeServer() {
   const sent: string[] = [];
   const pending: Array<(v: string) => void> = [];
@@ -12,23 +12,20 @@ function fakeServer() {
     });
   const respond = async () => {
     pending.shift()?.("");
-    await vi.advanceTimersByTimeAsync(0);
+    await Promise.resolve();
   };
   return { sent, send, respond };
 }
 
 describe("createCompileQueue", () => {
-  beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
-
-  it("짧은 틈 안에 몰아친 변경은 마지막 것 하나만 보낸다", async () => {
+  it("같은 작업에서 들어온 변경은 타이머를 기다리지 않고 최신 입력만 보낸다", async () => {
     const s = fakeServer();
     const results: string[] = [];
-    const q = createCompileQueue({ send: s.send, onResult: (r) => results.push(r), onError: () => {}, settleMs: 30 });
+    const q = createCompileQueue({ send: s.send, onResult: (r) => results.push(r), onError: () => {} });
     q.request("a");
     q.request("ab");
     q.request("abc");
-    await vi.advanceTimersByTimeAsync(30);
+    await Promise.resolve();
     expect(s.sent).toEqual(["abc"]);
     await s.respond();
     expect(results).toEqual(["html:abc"]);
@@ -37,9 +34,9 @@ describe("createCompileQueue", () => {
   it("요청 중에 들어온 변경은 기다렸다가 가장 최신 것 하나만 이어서 보낸다 — 마지막 입력은 반드시 반영된다", async () => {
     const s = fakeServer();
     const results: string[] = [];
-    const q = createCompileQueue({ send: s.send, onResult: (r) => results.push(r), onError: () => {}, settleMs: 30 });
+    const q = createCompileQueue({ send: s.send, onResult: (r) => results.push(r), onError: () => {} });
     q.request("1");
-    await vi.advanceTimersByTimeAsync(30);
+    await Promise.resolve();
     q.request("12");
     q.request("123");
     q.request("1234");
@@ -52,9 +49,9 @@ describe("createCompileQueue", () => {
 
   it("타이핑이 이어지는 동안에도 응답마다 다음 요청이 나간다 (디바운스처럼 멈추지 않는다)", async () => {
     const s = fakeServer();
-    const q = createCompileQueue({ send: s.send, onResult: () => {}, onError: () => {}, settleMs: 30 });
+    const q = createCompileQueue({ send: s.send, onResult: () => {}, onError: () => {} });
     q.request("a");
-    await vi.advanceTimersByTimeAsync(30);
+    await Promise.resolve();
     for (const text of ["ab", "abc", "abcd"]) {
       q.request(text);
       await s.respond();
@@ -73,15 +70,36 @@ describe("createCompileQueue", () => {
       },
       onResult: (r) => results.push(r),
       onError: (e) => errors.push(e),
-      settleMs: 30,
     });
     q.request("a");
-    await vi.advanceTimersByTimeAsync(30);
+    await Promise.resolve();
+    await Promise.resolve();
     expect(errors).toHaveLength(1);
     fail = false;
     q.request("b");
-    await vi.advanceTimersByTimeAsync(30);
+    await Promise.resolve();
+    await Promise.resolve();
     expect(results).toEqual(["b"]);
+  });
+
+  it("새 입력이 있으면 이전 요청의 오류는 알리지 않는다", async () => {
+    const errors: unknown[] = [];
+    const results: string[] = [];
+    let reject: (error: Error) => void = () => {};
+    const q = createCompileQueue({
+      send: (markdown) =>
+        markdown === "이전 입력" ? new Promise<string>((_, fail) => { reject = fail; }) : Promise.resolve(markdown),
+      onResult: (result) => results.push(result),
+      onError: (error) => errors.push(error),
+    });
+    q.request("이전 입력");
+    await Promise.resolve();
+    q.request("최신 입력");
+    reject(new Error("처리되지 않은 이전 입력"));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(errors).toEqual([]);
+    expect(results).toEqual(["최신 입력"]);
   });
 
   it("dispose 뒤에는 늦게 온 응답을 버리고, 진행 중 요청을 끊고, 새 요청도 보내지 않는다", async () => {
@@ -95,16 +113,15 @@ describe("createCompileQueue", () => {
       },
       onResult: (r) => results.push(r),
       onError: () => {},
-      settleMs: 30,
     });
     q.request("a");
-    await vi.advanceTimersByTimeAsync(30);
+    await Promise.resolve();
     q.request("b");
     q.dispose();
     expect(signal?.aborted).toBe(true);
     await s.respond();
     q.request("c");
-    await vi.advanceTimersByTimeAsync(100);
+    await Promise.resolve();
     expect(results).toEqual([]);
     expect(s.sent).toEqual(["a"]);
   });
