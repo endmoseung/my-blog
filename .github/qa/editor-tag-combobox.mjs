@@ -10,7 +10,7 @@ if (process.argv.includes("--prepare")) {
   process.exit(0);
 }
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ channel: process.env.QA_CHROMIUM_CHANNEL });
 const page = await browser.newPage({ viewport: { width: 1440, height: 950 } });
 const errors = [];
 page.on("pageerror", error => errors.push(error.message));

@@ -97,7 +97,7 @@ describe("태그 추천 콤보박스", () => {
 
   it("후보 클릭, 쉼표 추가, 중복 방지, 양식 이름이 있는 삭제와 빈칸 Backspace를 유지한다", () => {
     const input = setup();
-    fireEvent.click(screen.getByRole("option", { name: "AI", exact: true }));
+    fireEvent.click(screen.getByRole("option", { name: "AI" }));
     expect(screen.getByRole("button", { name: "AI 태그 삭제" })).toBeDefined();
     fireEvent.change(input, { target: { value: "ai, #react," } });
     expect(screen.getAllByRole("button", { name: "AI 태그 삭제" })).toHaveLength(1);
