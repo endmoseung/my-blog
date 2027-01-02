@@ -16,10 +16,13 @@ async function openEditor(context) {
 const remove = (page, tag) => page.getByRole("button", { name: `${tag} 태그 삭제`, exact: true });
 
 try {
-  for (const method of ["body click", "Tab"]) {
+  for (const [method, withTitle] of [
+    ["body click", false], ["Tab", false], ["body click", true], ["Tab", true],
+  ]) {
     const context = await browser.newContext();
     try {
       const page = await openEditor(context);
+      if (withTitle) await page.getByRole("textbox", { name: "제목", exact: true }).fill("Draft with a title");
       const input = page.getByRole("combobox", { name: "태그 입력" });
       const raw = "QA 후보";
       await input.fill(raw);
@@ -32,17 +35,20 @@ try {
       else await page.locator(".ved-write .cm-content").click();
 
       assert.equal(await input.evaluate(el => el === document.activeElement), false);
+      if (mode === "fixed") await remove(page, raw).waitFor({ timeout: 5000 });
       await page.getByRole("button", { name: "임시저장", exact: true }).click();
+      const storedTags = await page.evaluate(() => JSON.parse(localStorage.getItem("editor_draft_v1")).value.tags);
+      assert.deepEqual(storedTags, mode === "fixed" ? [raw] : []);
       await page.reload();
       await input.waitFor();
       assert.equal(await input.inputValue(), "");
       assert.equal(await remove(page, suggestion).count(), 0);
       if (mode === "fixed") {
         await remove(page, raw).waitFor({ timeout: 5000 });
-        console.log(`PASS: ${method} + save draft + reload retains only the typed tag`);
+        console.log(`PASS: ${method} + save draft + reload (${withTitle ? "with title" : "tags only"}) retains only the typed tag`);
       } else {
         assert.equal(await remove(page, raw).count(), 0);
-        console.log(`REPRODUCED: ${method} + save draft + reload loses the typed tag`);
+        console.log(`REPRODUCED: ${method} + save draft + reload (${withTitle ? "with title" : "tags only"}) loses the typed tag`);
       }
     } finally {
       await context.close();

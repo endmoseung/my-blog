@@ -52,6 +52,7 @@ jobs:
           node .github/qa/editor-tag-draft-qa.mjs fixed 3017
           stop_server
           cp .github/qa/editor-tag-combobox-baseline.txt app/editor/TagInput.tsx
+          cp .github/qa/editor-draft-baseline.txt lib/editor-draft.ts
           start_server 3018
           node .github/qa/editor-tag-draft-qa.mjs baseline 3018
       - uses: actions/upload-artifact@v5
