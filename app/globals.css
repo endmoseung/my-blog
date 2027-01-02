@@ -348,25 +348,56 @@ body {
   font-size: 16.5px;
   line-height: 1.85;
 }
+.prose :where(h1, h2, h3, h4, h5, h6) {
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 24px;
+}
+.prose > :where(h1, h2, h3, h4, h5, h6):first-child { margin-top: 0; }
+.prose h1 {
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  margin: 1.6em 0 0.65em;
+}
 .prose h2 {
   font-size: 1.45rem;
   font-weight: 750;
   letter-spacing: -0.02em;
   margin: 2.2em 0 0.7em;
-  scroll-margin-top: 24px;
 }
 .prose h3 {
   font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: -0.015em;
   margin: 1.8em 0 0.6em;
-  scroll-margin-top: 24px;
+}
+.prose h4 {
+  font-size: 1.075rem;
+  font-weight: 700;
+  margin: 1.5em 0 0.5em;
+}
+.prose h5 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 1.5em 0 0.45em;
+}
+.prose h6 {
+  color: var(--dim);
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin: 1.5em 0 0.45em;
 }
 .prose p { margin: 1em 0; }
 .prose ul, .prose ol { margin: 1em 0; padding-left: 1.4em; }
 .prose li { margin: 0.35em 0; }
-.prose ul li { list-style: disc; }
-.prose ol li { list-style: decimal; }
+.prose ul > li { list-style-type: disc; }
+.prose ol > li { list-style-type: decimal; }
+.prose .task-list-item { list-style-type: none; }
+.prose .task-list-item > input[type="checkbox"] {
+  margin-inline-end: 0.35em;
+  vertical-align: middle;
+}
 .prose a {
   color: var(--accent);
   text-decoration: underline;
