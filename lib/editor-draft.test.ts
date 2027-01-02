@@ -9,6 +9,12 @@ describe("parseDraft", () => {
     expect(parseDraft(JSON.stringify({ title: "", markdown: "" }))).toBeNull();
     expect(parseDraft(null)).toBeNull();
   });
+  it("제목과 본문이 비어 있어도 추가한 태그는 복원한다", () => {
+    const stored = parseDraft(JSON.stringify({ value: { title: "", markdown: "", tags: ["새 태그"] }, base: null }));
+    expect(stored?.value.tags).toEqual(["새 태그"]);
+    expect(parseDraft(JSON.stringify({ title: "", markdown: "", tags: [" "] }))).toBeNull();
+  });
+
   it("예전 편집기 초안(slug·coverImage·base 없음)도 읽되 base는 비워 둔다", () => {
     const d = parseDraft(JSON.stringify({ title: "t", tags: ["a"], excerpt: "", featured: true, markdown: "m" }));
     expect(d?.value).toEqual({ title: "t", tags: ["a"], markdown: "m", excerpt: "", featured: true, coverImage: "", slug: "" });
