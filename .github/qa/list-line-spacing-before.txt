@@ -1,0 +1,864 @@
+@import "tailwindcss";
+
+/* quiet craft — 여백+타이포 바탕에 만지는 곳마다 조용히 반응.
+   비주얼 SSOT: docs/superpowers/specs/assets/quiet-demo.html */
+:root {
+  --bg: #fdfdfc;
+  --fg: #161616;
+  --dim: #8a8a86;      /* 보조 텍스트 — 흰 배경 대비 AA */
+  --line: #ececea;
+  --soft: #f4f4f2;     /* 칩·토글 배경 */
+  --accent: #0f62fe;   /* 포인트는 이 파랑 1색만 */
+
+  /* 구 토큰 호환 별칭 — 댓글·위젯 등 기존 컴포넌트가 참조. 새 코드에선 쓰지 않는다. */
+  --muted: var(--dim);
+  --card: var(--bg);
+  --chip: var(--soft);
+}
+
+[data-theme="dark"] {
+  --bg: #111113;
+  --fg: #ededea;
+  --dim: #82827e;
+  --line: #232326;
+  --soft: #1a1a1d;
+  --accent: #7aa2ff;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-dim: var(--dim);
+  --color-line: var(--line);
+  --color-soft: var(--soft);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-pretendard);
+}
+
+/* 전역 smooth는 끈다 — 페이지 전환 시 "맨 위로" 자동 스크롤까지 느릿하게 만들어
+   헤더 밑에서 멈추는 듯한 어색함을 유발. 페이지 이동은 즉시 최상단으로. */
+html {
+  scroll-behavior: auto;
+  /* View Transition 스냅샷은 html 기준으로 찍힌다. 배경이 body에만 있으면
+     스냅샷이 투명해서 원 안팎이 겹쳐 보인다 — 배경은 html이 갖고 있어야 한다. */
+  background: var(--bg);
+}
+
+/* 키보드 포커스 — 모든 인터랙티브 요소에 또렷한 outline (마우스 클릭엔 안 뜸) */
+/* border-radius를 여기서 강제하면 원형 요소(테마 토글)가 각지게 변형된다 —
+   outline은 각 요소의 자기 radius를 따라간다(모던 브라우저). */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 배경은 html이 그린다(위 참고). body까지 같은 색을 칠하면 스냅샷 위에
+   덧그려져 원 바깥이 먼저 바뀌므로, body는 색만 갖고 배경은 비워둔다. */
+body {
+  color: var(--fg);
+  transition: color 0.45s ease;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* 테마 원형 전환 — Chrome 공식 데모(jakearchibald/simple-vt-demos)의 표준 CSS.
+   세 줄 다 필요하다:
+   · animation: none      — 기본 crossfade를 끈다. 안 끄면 새 스냅샷이 opacity 0에서
+                            떠오르는 동안 clip이 같이 커져 경계가 뿌옇게 번진다.
+   · mix-blend-mode       — 기본값 plus-lighter는 두 스냅샷이 겹치는 곳을 흰색으로
+                            날려버린다(두 opacity 합이 1일 때만 맞는 블렌드라서).
+   · isolation: auto      — plus-lighter를 안 쓰니 UA의 isolate도 풀어준다. */
+::view-transition-image-pair(root) {
+  isolation: auto;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+  display: block;
+}
+
+/* 배경 페이드는 View Transitions 미지원 브라우저용 폴백이다. 지원 브라우저에선
+   원형 clip과 같이 돌면 원 바깥이 미리 새 색으로 바뀌므로, 지원 여부로 갈라
+   미지원일 때만 켠다. JS로 클래스를 붙였다 떼면 첫 클릭에 스타일이 덜 자리잡는다. */
+@supports not (view-transition-name: none) {
+  html {
+    transition: background 0.45s ease;
+  }
+}
+
+/* ── 인터랙션 유닛 ─────────────────────────────────────────────── */
+
+/* draw-underline — 링크 hover 시 왼→오로 밑줄이 그려짐 */
+.u {
+  position: relative;
+}
+.u::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -3px;
+  width: 100%;
+  height: 1px;
+  background: var(--fg);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.35s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.u:hover::after,
+.u:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+/* 이름 옆 파란 점 — hover 시 통통 */
+.name-dot {
+  color: var(--accent);
+  display: inline-block;
+  transition: transform 0.5s cubic-bezier(0.3, 1.8, 0.4, 1);
+}
+.site-name:hover .name-dot {
+  transform: translateY(-5px) scale(1.4);
+}
+
+/* 테마 토글 버튼 */
+.theme-toggle {
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--soft);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.4s cubic-bezier(0.3, 1.6, 0.4, 1), border-color 0.3s;
+}
+/* hover 없는 터치 기기에선 :hover가 탭 후 고정(sticky)돼 기울어진 채 남는다 — 포인터 기기에서만 */
+@media (hover: hover) {
+  .theme-toggle:hover {
+    transform: rotate(40deg) scale(1.12);
+    border-color: var(--dim);
+  }
+}
+.theme-toggle svg {
+  width: 14px;
+  height: 14px;
+  stroke: var(--fg);
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+/* 태그 pill — hover 시 아래에서 차오르는 채움 */
+.tag {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--dim);
+  border: 1px solid var(--line);
+  padding: 5px 13px;
+  border-radius: 999px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: color 0.3s, border-color 0.3s;
+  background: transparent;
+  z-index: 0;
+}
+.tag::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--fg);
+  border-radius: 999px;
+  transform: translateY(102%);
+  transition: transform 0.32s cubic-bezier(0.65, 0, 0.35, 1);
+  z-index: -1;
+}
+/* 터치 기기 sticky hover 방지 — 포인터 기기에서만 채움 효과 */
+@media (hover: hover) {
+  .tag:hover {
+    color: var(--bg);
+    border-color: var(--fg);
+  }
+  .tag:hover::before {
+    transform: translateY(0);
+  }
+}
+.tag.on {
+  background: var(--fg);
+  color: var(--bg);
+  border-color: var(--fg);
+}
+
+/* 글 행 — hover 시 제목 밀림 + accent 화살표 등장 */
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 18px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+  position: relative;
+}
+.row .row-t {
+  font-size: 16.5px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  transition: transform 0.35s cubic-bezier(0.2, 1, 0.3, 1);
+  display: inline-block;
+  overflow-wrap: anywhere;
+}
+.row .row-d {
+  font-size: 12.5px;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: opacity 0.25s;
+}
+.row .row-go {
+  position: absolute;
+  left: -22px;
+  top: 50%;
+  transform: translate(-6px, -50%);
+  opacity: 0;
+  color: var(--accent);
+  font-size: 15px;
+  transition: all 0.35s cubic-bezier(0.2, 1, 0.3, 1);
+}
+.row:hover .row-t { transform: translateX(10px); }
+.row:hover .row-go { opacity: 1; transform: translate(0, -50%); }
+.row:hover .row-d { opacity: 0.45; }
+
+/* 연도 라벨 */
+.yr {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--dim);
+  margin: 34px 0 6px;
+}
+
+/* 호버 프리뷰 카드 — 커서를 따라다니는 발췌 카드 (PostExplorer가 위치 제어) */
+.preview-card {
+  position: fixed;
+  z-index: 90;
+  width: 270px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 18px;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.92) translateY(8px);
+  transition: opacity 0.25s, transform 0.35s cubic-bezier(0.2, 1.4, 0.3, 1);
+  box-shadow: 0 18px 50px -18px rgba(0, 0, 0, 0.25);
+}
+.preview-card.on {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+
+/* 스크롤 진행 헤어라인 (상단 2px) */
+.hairline {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2px;
+  background: var(--accent);
+  width: 0;
+  z-index: 100;
+}
+
+/* 롤링 단어 (히어로) */
+.roll {
+  display: inline-block;
+  position: relative;
+  height: 1.35em;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.roll span {
+  display: block;
+  height: 1.35em;
+  color: var(--accent);
+  animation: roll 7.5s cubic-bezier(0.8, 0, 0.2, 1) infinite;
+}
+@keyframes roll {
+  0%, 26% { transform: translateY(0); }
+  33%, 59% { transform: translateY(-1.35em); }
+  66%, 92% { transform: translateY(-2.7em); }
+  100% { transform: translateY(-4.05em); }
+}
+
+/* 👋 흔들기 */
+.wave {
+  display: inline-block;
+  transform-origin: 70% 70%;
+}
+.wave:hover { animation: wv 0.8s ease; }
+@keyframes wv {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(18deg); }
+  50% { transform: rotate(-8deg); }
+  75% { transform: rotate(12deg); }
+}
+
+/* 미니 목차 — 1100px 이상에서만 우측 고정 */
+.toc {
+  display: none;
+}
+@media (min-width: 1100px) {
+  .toc {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    position: fixed;
+    top: 140px;
+    left: calc(50% + 380px);
+    width: 200px;
+    font-size: 12.5px;
+  }
+}
+.toc-a {
+  color: var(--dim);
+  line-height: 1.5;
+  transition: color 0.25s, transform 0.3s cubic-bezier(0.2, 1, 0.3, 1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.toc-a:hover { color: var(--fg); }
+.toc-a.on {
+  color: var(--accent);
+  font-weight: 650;
+  transform: translateX(4px);
+}
+
+/* ── 본문(MDX) 타이포 ──────────────────────────────────────────── */
+
+.prose,
+.ved-input {
+  font-size: 16.5px;
+  line-height: 1.85;
+}
+.prose :where(h1, h2, h3, h4, h5, h6) {
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 24px;
+}
+.prose > :where(h1, h2, h3, h4, h5, h6):first-child { margin-top: 0; }
+.prose h1 {
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  margin: 1.6em 0 0.65em;
+}
+.prose h2 {
+  font-size: 1.45rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  margin: 2.2em 0 0.7em;
+}
+.prose h3 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  margin: 1.8em 0 0.6em;
+}
+.prose h4 {
+  font-size: 1.075rem;
+  font-weight: 700;
+  margin: 1.5em 0 0.5em;
+}
+.prose h5 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 1.5em 0 0.45em;
+}
+.prose h6 {
+  color: var(--dim);
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin: 1.5em 0 0.45em;
+}
+.prose p { margin: 1em 0; }
+/* 본문에서 빈 줄 하나로 나눈 문단은 입력창처럼 한 줄만큼 띄운다. */
+.prose > p + p { margin-block-start: 1lh; }
+.prose ul, .prose ol { margin: 1em 0; padding-left: 1.4em; }
+.prose li { margin: 0.35em 0; }
+.prose ul > li { list-style-type: disc; }
+.prose ol > li { list-style-type: decimal; }
+.prose .task-list-item { list-style-type: none; }
+.prose .task-list-item > input[type="checkbox"] {
+  margin-inline-end: 0.35em;
+  vertical-align: middle;
+}
+.prose a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.25s;
+}
+.prose a:hover { text-decoration-color: var(--accent); }
+.prose blockquote {
+  border-left: 2px solid var(--accent);
+  padding-left: 18px;
+  color: var(--dim);
+  margin: 1.4em 0;
+}
+.prose hr { border: 0; border-top: 1px solid var(--line); margin: 2.4em 0; }
+.prose strong { font-weight: 750; }
+
+/* 코드블록 (rehype-pretty-code) — 라이트에서도 어두운 블록 유지.
+   기본 글자색은 밝게: 언어 없는 ```블록은 shiki가 색을 안 입혀
+   라이트 모드 검정 글자가 배경에 묻힌다(안전망 — 토큰 색은 인라인이 이김). */
+pre {
+  background: #121216 !important;
+  color: #e8e8e4;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px 18px;
+  overflow-x: auto;
+  margin: 22px 0;
+  font-size: 0.88rem;
+  line-height: 1.65;
+}
+pre code {
+  background: none !important;
+  padding: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+/* 인라인 코드 */
+:not(pre) > code {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 0.88em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* 본문 미디어 — 이미지·표가 좁은 화면을 넘지 않게.
+   표는 줄일 수 없으니 가로 스크롤로 가둔다(페이지 전체가 흔들리지 않게). */
+.prose img,
+article img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+article table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+article table th,
+article table td {
+  border: 1px solid var(--line);
+  padding: 8px 12px;
+  font-size: 0.92rem;
+}
+/* 본문 긴 단어/URL이 코드블록 밖에서 가로 스크롤을 만들지 않게 */
+article p,
+article li,
+article h1,
+article h2,
+article h3 {
+  overflow-wrap: anywhere;
+}
+
+/* 편집기(/editor/write, dev 전용) — velog식 좌우 분할. 사이트 머리·꼬리를 덮는 전체 화면 */
+.ved {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "write preview" "foot preview";
+  background: var(--bg);
+  color: var(--fg);
+}
+.ved-tabs { display: none; }
+.ved-write {
+  grid-area: write;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.ved-head { padding: 32px 48px 0; }
+.ved-title {
+  display: block;
+  width: 100%;
+  field-sizing: content;
+  min-height: 1.3em;
+  resize: none;
+  border: 0;
+  outline: none !important;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.3;
+}
+.ved-title::placeholder { color: var(--dim); opacity: 0.6; }
+.ved-divider {
+  width: 64px;
+  height: 6px;
+  margin: 22px 0 18px;
+  border-radius: 1px;
+  background: var(--fg);
+  opacity: 0.75;
+}
+.ved-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ved-tag {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.ved-tag:hover { opacity: 0.6; text-decoration: line-through; }
+.ved-tag-input-wrap { position: relative; flex: 1; min-width: 140px; }
+.ved-tag-input {
+  width: 100%;
+  height: 32px;
+  border: 0;
+  outline: none !important;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 15px;
+}
+.ved-suggest {
+  position: absolute;
+  top: 36px;
+  left: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: min(420px, 100%);
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.2);
+}
+.ved-suggest button {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.ved-suggest button:hover { border-color: var(--accent); color: var(--accent); }
+.ved-hint { margin-top: 8px; font-size: 12.5px; color: var(--dim); }
+.ved-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 18px 40px 10px;
+}
+.ved-tool {
+  min-width: 40px;
+  height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dim);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.ved-tool sub { font-size: 0.6em; }
+.ved-tool:hover { background: var(--soft); color: var(--fg); }
+.ved-sep { width: 1px; height: 18px; margin: 0 8px; background: var(--line); }
+.ved-input { flex: 1; min-height: 0; }
+.ved-input .cm-editor { height: 100%; }
+.ved-input .cm-scroller { padding: 0 48px; }
+.ved-foot {
+  grid-area: foot;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* border-box라 safe-area 여백만큼 높이를 더해 줘야 버튼 자리가 줄지 않는다 */
+  min-height: calc(64px + env(safe-area-inset-bottom, 0px));
+  padding: 0 16px;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.08);
+  background: var(--bg);
+}
+.ved-exit {
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.ved-exit:hover { background: var(--soft); }
+.ved-status {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--dim);
+}
+.ved-btn-ghost,
+.ved-btn-primary {
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.15s, background 0.15s;
+}
+.ved-btn-ghost { background: var(--soft); color: var(--fg); }
+.ved-btn-ghost:hover { background: var(--line); }
+.ved-btn-primary { background: var(--accent); color: #fff; }
+.ved-btn-primary:hover { opacity: 0.88; }
+.ved-btn-primary:disabled,
+.ved-btn-ghost:disabled { opacity: 0.4; cursor: default; }
+.ved-preview {
+  grid-area: preview;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 48px clamp(24px, 4vw, 64px) 30vh;
+  border-left: 1px solid var(--line);
+  background: color-mix(in srgb, var(--soft) 55%, var(--bg));
+}
+.ved-article { max-width: 720px; overflow-wrap: anywhere; }
+.ved-error {
+  margin: 0 0 24px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, #e03131 40%, transparent);
+  background: color-mix(in srgb, #e03131 8%, var(--bg));
+  color: var(--fg);
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* 출간 창 */
+.ved-modal-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  backdrop-filter: blur(4px);
+}
+.ved-modal {
+  width: min(760px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.35);
+  outline: none;
+}
+.ved-modal-h { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 20px; }
+.ved-modal-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
+.ved-label { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+.ved-thumb {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  background: var(--soft);
+  color: var(--dim);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.ved-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.ved-link-btn {
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dim);
+  font: inherit;
+  font-size: 12.5px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.ved-draft-action { margin: 0; white-space: nowrap; }
+.ved-foot button { white-space: nowrap; flex-shrink: 0; }
+.ved-field {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+  resize: vertical;
+}
+.ved-count { text-align: right; font-size: 12px; color: var(--dim); margin-top: 4px; font-variant-numeric: tabular-nums; }
+.ved-url {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+.ved-url span { color: var(--dim); }
+.ved-url input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  outline: none !important;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+}
+.ved-url input:disabled { color: var(--dim); }
+.ved-check { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.ved-warn { margin-top: 10px; font-size: 13px; color: #e03131; }
+.ved-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 28px; }
+.ved-done { grid-template: minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: none; place-items: center; padding: 24px; }
+
+/* 좁은 화면 — 한 단으로 쌓고 작성/미리보기를 탭으로 전환 */
+@media (max-width: 767px) {
+  .ved {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "tabs" "main" "foot";
+  }
+  .ved-tabs {
+    grid-area: tabs;
+    display: flex;
+    border-bottom: 1px solid var(--line);
+  }
+  .ved-tabs button {
+    flex: 1;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    color: var(--dim);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .ved-tabs button[aria-selected="true"] { color: var(--fg); box-shadow: inset 0 -2px 0 var(--fg); }
+  .ved-write,
+  .ved-preview { grid-area: main; }
+  .ved[data-tab="write"] .ved-preview,
+  .ved[data-tab="preview"] .ved-write { display: none; }
+  .ved-preview { border-left: 0; padding: 28px 16px 30vh; }
+  .ved-head { padding: 20px 16px 0; }
+  .ved-toolbar { padding: 12px 8px 6px; }
+  .ved-tool { min-width: 34px; }
+  .ved-input .cm-scroller { padding: 0 16px; }
+  .ved-status { display: none; }
+  .ved-foot { gap: 8px; }
+  .ved-long { display: none; }
+  .ved-exit { padding: 0 6px; }
+  .ved-btn-ghost,
+  .ved-btn-primary { padding: 0 14px; }
+  .ved-modal-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}
+
+/* ── 모바일 (≤640px) ───────────────────────────────────────────── */
+@media (max-width: 640px) {
+  /* 좌우 24px 패딩은 좁은 화면에서 본문 폭을 과하게 깎는다 → 16px */
+  main,
+  footer,
+  header.site-header {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+  /* 큰 고정 제목들이 폭을 넘지 않게 */
+  article > header h1 {
+    font-size: clamp(1.5rem, 7vw, 2.1rem) !important;
+  }
+  pre {
+    padding: 14px 14px;
+    font-size: 0.82rem;
+  }
+  /* 이전/다음 글 내비 — 두 글을 좌우로 두면 각 제목이 뭉개진다 → 세로 스택 */
+  nav.post-nav {
+    flex-direction: column;
+  }
+  nav.post-nav a {
+    text-align: left !important;
+  }
+  /* 헤더 탭 영역 44px — 손가락으로 정확히 누르게 */
+  header.site-header a,
+  header.site-header button {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  /* 테마 토글은 min-height 44px가 세로만 늘려 타원이 된다 —
+     가로세로 같이 키운 40px 원으로 (탭 영역 유지 + 원형 유지) */
+  header.site-header .theme-toggle {
+    min-height: 0;
+    width: 40px;
+    height: 40px;
+    display: grid;
+  }
+  /* 모바일에선 행 밀림·프리뷰 비활성 (hover 없음) */
+  .row:hover .row-t { transform: none; }
+  .preview-card { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

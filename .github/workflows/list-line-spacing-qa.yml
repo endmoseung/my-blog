@@ -1,0 +1,62 @@
+name: Markdown list spacing browser QA
+on:
+  push:
+    branches: [codex/list-line-spacing-qa]
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium test tooling
+        run: |
+          npm install --no-save --package-lock=false playwright
+          if command -v google-chrome >/dev/null; then
+            google-chrome --version
+            echo "QA_CHROMIUM_CHANNEL=chrome" >> "$GITHUB_ENV"
+          else
+            npm exec -- playwright install --with-deps chromium
+          fi
+      - name: Run editor preview tests
+        run: |
+          npm exec -- tsc --noEmit
+          npm exec -- vitest run
+          node .github/qa/list-line-spacing.mjs --prepare
+          server_pid=
+          stop_server() {
+            if [ -n "$server_pid" ]; then
+              kill "$server_pid" 2>/dev/null || true
+              wait "$server_pid" 2>/dev/null || true
+              server_pid=
+            fi
+          }
+          start_server() {
+            node node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port "$1" >/tmp/blog-editor-next.log 2>&1 &
+            server_pid=$!
+            for attempt in $(seq 1 60); do
+              if curl -fsS -o /dev/null --max-time 3 "http://127.0.0.1:$1/editor/write"; then return 0; fi
+              sleep 1
+            done
+            return 1
+          }
+          trap 'stop_server; tail -n 80 /tmp/blog-editor-next.log' EXIT
+          start_server 3017
+          node .github/qa/list-line-spacing.mjs fixed 3017
+          stop_server
+          cp .github/qa/list-line-spacing-before.txt app/globals.css
+          start_server 3018
+          node .github/qa/list-line-spacing.mjs baseline 3018
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() }}
+        with:
+          name: list-line-spacing-qa
+          path: list-line-spacing-qa.png
+          if-no-files-found: ignore
+          retention-days: 3
